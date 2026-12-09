@@ -6,9 +6,28 @@
   description = "A trivial system expression for kdevops-ng";
   inputs = { nixpkgs.url = "nixpkgs/nixos-26.11"; };
 
-  outputs = { self, nixpkgs, ... }: {
-    packages.x86_64-linux.default =
-      self.nixosConfigurations.vm.config.system.build.toplevel;
+  outputs = { self, nixpkgs, ... }:
+  let
+    pkgs = nixpkgs.legacyPackages.x86_64-linux;
+    system = self.nixosConfigurations.vm.config.system.build.toplevel;
+  in {
+    # Fill each @mark@ of the units with a store path, which only the
+    # build knows.
+    packages.x86_64-linux.default = pkgs.runCommandLocal "nix-trivial" { } ''
+      mkdir $out
+      ln -s ${system} $out/system
+      for unit in ${self}/*.service ${self}/*.socket; do
+        substitute $unit $out/$(basename $unit) \
+          --subst-var-by system ${system} \
+          --subst-var-by params "$(<${system}/kernel-params)" \
+          --subst-var-by qemu ${pkgs.qemu_kvm} \
+          --subst-var-by virtiofsd ${pkgs.virtiofsd} \
+          --subst-var-by socat ${pkgs.socat} \
+          --subst-var-by systemd ${pkgs.systemd} \
+          --subst-var-by powerdown ${./qmp-powerdown}
+      done
+    '';
+
     nixosConfigurations.vm = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
