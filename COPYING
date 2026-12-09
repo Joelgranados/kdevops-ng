@@ -20,3 +20,9 @@ to err on the side of caution. And so, if you ever do wish to use code from
 this project on Linux be sure to use this tag instead:
 
 // SPDX-License-Identifier: GPL-2.0-or-later OR copyleft-next-0.3.1
+
+A file under GPL-3.0-only or GPL-3.0-or-later is accepted only as a Separate
+Work (as defined in section 15 of copyleft-next-0.3.1). The file carries its
+own SPDX-License-Identifier line, and the text of its license is under
+LICENSES/. A change that would make copyleft-next-0.3.1 code a derived work of
+GPL-3.0 code is not accepted as the work would loose GPL-2 compatibility.
