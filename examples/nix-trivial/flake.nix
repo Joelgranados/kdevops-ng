@@ -23,8 +23,7 @@
           --subst-var-by qemu ${pkgs.qemu_kvm} \
           --subst-var-by virtiofsd ${pkgs.virtiofsd} \
           --subst-var-by socat ${pkgs.socat} \
-          --subst-var-by systemd ${pkgs.systemd} \
-          --subst-var-by powerdown ${./qmp-powerdown}
+          --subst-var-by systemd ${pkgs.systemd}
       done
     '';
 

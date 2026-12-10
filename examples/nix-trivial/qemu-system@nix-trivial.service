@@ -43,9 +43,10 @@ ExecStartPost=-@systemd@/bin/varlinkctl \
     %t/systemd/machine/io.systemd.Machine \
     io.systemd.Machine.Register \
     "{\"name\":\"%i\",\"class\":\"vm\",\"service\":\"qemu-system\",\"leader\":${MAINPID},\"vSockCid\":49}"
-ExecStop=-@socat@/bin/socat \
-    OPEN:@powerdown@!!OPEN:/dev/null,wronly \
-    UNIX-CONNECT:%t/qemu-system/%i/qmp.sock
+ExecStop=-/bin/sh -c "printf '%%s\\n' \
+    '{\"execute\":\"qmp_capabilities\"}' \
+    '{\"execute\":\"system_powerdown\"}' | \
+    @socat@/bin/socat - UNIX-CONNECT:%t/qemu-system/%i/qmp.sock"
 KillSignal=SIGCONT
 KillMode=mixed
 TimeoutStopSec=2min
