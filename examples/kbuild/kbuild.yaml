@@ -11,6 +11,7 @@ env:
   # well.
   - LINUX: ${HOME}/src/linuxci
   - WORKTREE: ${HOME}/.local/state/kbuild/linux
+  - NIXSYS: ${HOME}/.local/state/kbuild/nixsys
 
 # Stop the machine however the run ends.
 handler_on:
@@ -49,14 +50,11 @@ steps:
       tasks/kernel/build --directory ${WORKTREE}
 
   - id: nix_build
-    run: nix build path:examples/kbuild
+    run: nix build path:examples/kbuild -o ${NIXSYS}
 
   - id: systemctl_link
     run: >-
-      systemctl --user link --runtime
-      ./result/qemu-system@kbuild.service
-      ./result/virtiofsd@kbuild.service
-      ./result/virtiofsd@kbuild.socket
+      systemctl --user link --force --runtime ${NIXSYS}/*.service ${NIXSYS}/*.socket
 
   - id: systemctl_start
     run: systemctl --user start qemu-system@kbuild.service
