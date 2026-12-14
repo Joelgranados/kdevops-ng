@@ -27,9 +27,9 @@
       done
     '';
 
-    # What the kernel tasks run. A task's unit gets the shell's PATH and
-    # none of the variables a Nix shell hands its compiler, so the
-    # compiler's wrapper names libelf itself, which objtool links.
+    # What the tasks run. A task's unit gets the shell's PATH and none of
+    # the variables a Nix shell hands its compiler, so the compiler's
+    # wrapper names libelf itself, which objtool links.
     devShells.x86_64-linux.default = pkgs.mkShellNoCC {
       packages = [
         (pkgs.gcc.overrideAttrs (old: {
@@ -41,6 +41,7 @@
         pkgs.bc
         pkgs.bison
         pkgs.flex
+        pkgs.gitMinimal
         pkgs.perl
         # tasks/common/task calls compgen, which the shell's own bash lacks
         pkgs.bashInteractive

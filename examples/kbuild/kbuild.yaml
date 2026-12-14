@@ -1,13 +1,16 @@
 # SPDX-License-Identifier: copyleft-next-0.3.1
 description: >-
-  Trivial kdevops-ng example that builds the kernel of a Linux tree and
-  executes a command on a guest that boots it.
+  Trivial kdevops-ng example that builds the kernel of a Linux tree in a
+  worktree of it and executes a command on a guest that boots it.
 working_dir: ../..
 type: chain
 
 env:
-  # The Linux tree, which qemu-system@kbuild.service names as well.
+  # The Linux tree, whose files no step writes, and the worktree of it
+  # that the tasks build in, which qemu-system@kbuild.service names as
+  # well.
   - LINUX: ${HOME}/src/linuxci
+  - WORKTREE: ${HOME}/.local/state/kbuild/linux
 
 # Stop the machine however the run ends.
 handler_on:
@@ -16,17 +19,34 @@ handler_on:
 
 steps:
   # Each task runs from the flake's shell, whose compiler works in a
-  # task's unit, whatever shell started the run. The profile builds
-  # every driver in, so the guest mounts no modules.
+  # task's unit, whatever shell started the run.
+
+  # The worktree gets the commit that the tree has checked out, which
+  # git calls main-worktree/HEAD in a worktree. The first task adds the
+  # worktree where there is none, and the second moves the one that is
+  # there. What the tree has not committed stays out of the build.
+  - id: git_worktree
+    run: >-
+      nix develop path:examples/kbuild --command
+      tasks/git/worktree --directory ${LINUX} --path ${WORKTREE}
+      --commit-ish HEAD
+
+  - id: git_switch
+    run: >-
+      nix develop path:examples/kbuild --command
+      tasks/git/switch --directory ${WORKTREE}
+      --start-point main-worktree/HEAD
+
+  # The profile builds every driver in, so the guest mounts no modules.
   - id: kernel_merge_config
     run: >-
       nix develop path:examples/kbuild --command
-      tasks/kernel/merge_config --directory ${LINUX} --profile guest-builtin
+      tasks/kernel/merge_config --directory ${WORKTREE} --profile guest-builtin
 
   - id: kernel_build
     run: >-
       nix develop path:examples/kbuild --command
-      tasks/kernel/build --directory ${LINUX}
+      tasks/kernel/build --directory ${WORKTREE}
 
   - id: nix_build
     run: nix build path:examples/kbuild

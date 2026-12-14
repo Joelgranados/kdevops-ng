@@ -18,7 +18,8 @@ SyslogIdentifier=qemu-system@%i
 RuntimeDirectory=qemu-system/%i
 StateDirectory=qemu-system/%i
 WorkingDirectory=%S/qemu-system/%i
-# The kernel is the one kbuild.yaml builds in the Linux tree.
+# The kernel is the one kbuild.yaml builds in its worktree of the Linux
+# tree.
 ExecStart=@qemu@/bin/qemu-system-x86_64 \
     -machine q35 \
     -nodefaults \
@@ -28,7 +29,7 @@ ExecStart=@qemu@/bin/qemu-system-x86_64 \
     -smp 2 \
     -nographic \
     -serial mon:stdio \
-    -kernel %h/src/linuxci/build/arch/x86_64/boot/bzImage \
+    -kernel %h/.local/state/kbuild/linux/build/arch/x86_64/boot/bzImage \
     -initrd @system@/initrd \
     -append "console=ttyS0 init=@system@/init @params@" \
     -netdev user,id=net0,hostfwd=tcp:127.0.0.1:10049-:22 \
