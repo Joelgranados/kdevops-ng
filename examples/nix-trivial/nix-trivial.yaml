@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: copyleft-next-0.3.1
+description: >-
+  Trivial kdevops-ng example that executes a command on a VM.
+working_dir: ../..
+type: chain
+
+# Stop the machine however the run ends.
+handler_on:
+  exit:
+    run: systemctl --user stop qemu-system@nix-trivial.service
+
+steps:
+  - id: nix_build
+    run: nix build path:examples/nix-trivial
+
+  - id: systemctl_link
+    run: >-
+      systemctl --user link --runtime
+      ./result/qemu-system@nix-trivial.service
+      ./result/virtiofsd@nix-trivial.service
+      ./result/virtiofsd@nix-trivial.socket
+
+  - id: systemctl_start
+    run: systemctl --user start qemu-system@nix-trivial.service
+
+  - id: ssh_hello
+    run: ssh -o LogLevel=ERROR root@machine/nix-trivial echo hello world
+    retry_policy:
+      limit: 60
+      interval_sec: 2
