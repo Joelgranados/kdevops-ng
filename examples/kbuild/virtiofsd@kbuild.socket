@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: copyleft-next-0.3.1
+
+[Unit]
+Description=virtiofsd Socket for %i
+Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.socket(5)
+StopWhenUnneeded=yes
+PartOf=qemu-system@kbuild.service
+
+[Socket]
+ListenStream=%t/virtiofsd/%i/virtiofsd.sock
+SocketMode=0660
+RuntimeDirectory=virtiofsd/%i

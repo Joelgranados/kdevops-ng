@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: copyleft-next-0.3.1
+# flake.nix fills each @mark@.
+
+[Unit]
+Description=virtiofsd Service for %i
+Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.service(5)
+StopWhenUnneeded=yes
+PartOf=qemu-system@kbuild.service
+Before=qemu-system@kbuild.service
+RequiresMountsFor=/nix/store
+
+[Service]
+Type=simple
+ExecStart=@virtiofsd@/bin/virtiofsd \
+    --shared-dir=/nix/store \
+    --tag=store \
+    --sandbox=namespace \
+    --uid-map=:0:%U:1: \
+    --gid-map=:0:%G:1: \
+    --fd=3

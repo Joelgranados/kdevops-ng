@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: copyleft-next-0.3.1
+# flake.nix fills each @mark@.
+
+[Unit]
+Description=QEMU System Virtual Machine %i
+Documentation=man:qemu-system(1) man:systemd.service(5) man:systemd.kill(5)
+PartOf=machines.target
+Before=machines.target
+Wants=systemd-machined.socket
+After=systemd-machined.socket
+Requires=virtiofsd@kbuild.socket
+After=virtiofsd@kbuild.socket
+Requires=virtiofsd@kbuild.service
+
+[Service]
+Type=simple
+SyslogIdentifier=qemu-system@%i
+RuntimeDirectory=qemu-system/%i
+StateDirectory=qemu-system/%i
+WorkingDirectory=%S/qemu-system/%i
+# The kernel is the one kbuild.yaml builds in the Linux tree.
+ExecStart=@qemu@/bin/qemu-system-x86_64 \
+    -machine q35 \
+    -nodefaults \
+    -accel kvm \
+    -cpu host \
+    -m 2G \
+    -smp 2 \
+    -nographic \
+    -serial mon:stdio \
+    -kernel %h/src/linuxci/build/arch/x86_64/boot/bzImage \
+    -initrd @system@/initrd \
+    -append "console=ttyS0 init=@system@/init @params@" \
+    -netdev user,id=net0,hostfwd=tcp:127.0.0.1:10049-:22 \
+    -device virtio-net-pci-non-transitional,netdev=net0,romfile= \
+    -device vhost-vsock-pci-non-transitional,guest-cid=49 \
+    -object memory-backend-memfd,id=systemd-mem,size=2G,share=on \
+    -machine memory-backend=systemd-mem \
+    -chardev socket,id=systemd-virtiofs-store,path=%t/virtiofsd/%i/virtiofsd.sock \
+    -device vhost-user-fs-pci,queue-size=1024,chardev=systemd-virtiofs-store,tag=store \
+    -qmp unix:%t/qemu-system/%i/qmp.sock,server=on,wait=off
+ExecStartPost=-@systemd@/bin/varlinkctl \
+    call \
+    %t/systemd/machine/io.systemd.Machine \
+    io.systemd.Machine.Register \
+    "{\"name\":\"%i\",\"class\":\"vm\",\"service\":\"qemu-system\",\"leader\":${MAINPID},\"vSockCid\":49}"
+ExecStop=-/bin/sh -c "printf '%%s\\n' \
+    '{\"execute\":\"qmp_capabilities\"}' \
+    '{\"execute\":\"system_powerdown\"}' | \
+    @socat@/bin/socat - UNIX-CONNECT:%t/qemu-system/%i/qmp.sock"
+KillSignal=SIGCONT
+KillMode=mixed
+TimeoutStopSec=2min
+Slice=machine.slice
+DevicePolicy=closed
+DeviceAllow=/dev/kvm rw
+DeviceAllow=/dev/vhost-vsock rw
+DeviceAllow=/dev/vhost-net rw
+DeviceAllow=/dev/net/tun rwm
+DeviceAllow=char-pts rw

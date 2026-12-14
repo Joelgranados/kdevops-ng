@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: copyleft-next-0.3.1
+description: >-
+  Trivial kdevops-ng example that builds the kernel of a Linux tree and
+  executes a command on a guest that boots it.
+working_dir: ../..
+type: chain
+
+env:
+  # The Linux tree, which qemu-system@kbuild.service names as well.
+  - LINUX: ${HOME}/src/linuxci
+
+# Stop the machine however the run ends.
+handler_on:
+  exit:
+    run: systemctl --user stop qemu-system@kbuild.service
+
+steps:
+  # The file is a minimal configuration or a whole .config: make sets
+  # what it leaves out.
+  - id: install_config
+    run: install -D --mode=0644 examples/kbuild/config ${LINUX}/build/.config
+
+  # Dagu hands a step few variables of the shell that started the run,
+  # so each make enters the flake's shell for its compiler.
+  - id: make_olddefconfig
+    run: >-
+      nix develop path:examples/kbuild --command
+      make --directory=${LINUX} O=build olddefconfig
+
+  - id: make
+    run: >-
+      nix develop path:examples/kbuild --command
+      make --directory=${LINUX} O=build --jobs=$(nproc)
+
+  - id: nix_build
+    run: nix build path:examples/kbuild
+
+  - id: systemctl_link
+    run: >-
+      systemctl --user link --runtime
+      ./result/qemu-system@kbuild.service
+      ./result/virtiofsd@kbuild.service
+      ./result/virtiofsd@kbuild.socket
+
+  - id: systemctl_start
+    run: systemctl --user start qemu-system@kbuild.service
+
+  - id: ssh_uname
+    run: ssh -o LogLevel=ERROR root@machine/kbuild uname --kernel-release
+    retry_policy:
+      limit: 60
+      interval_sec: 2
