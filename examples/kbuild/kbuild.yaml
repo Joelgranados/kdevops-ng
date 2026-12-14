@@ -6,7 +6,7 @@ working_dir: ../..
 type: chain
 
 env:
-  # The Linux tree, which qemu-system@kbuild.service names as well.
+  # The Linux tree, which the units of the guest name as well.
   - LINUX: ${HOME}/src/linuxci
 
 # Stop the machine however the run ends.
@@ -15,22 +15,22 @@ handler_on:
     run: systemctl --user stop qemu-system@kbuild.service
 
 steps:
-  # The file is a minimal configuration or a whole .config: make sets
-  # what it leaves out.
-  - id: install_config
-    run: install -D --mode=0644 examples/kbuild/config ${LINUX}/build/.config
-
-  # Dagu hands a step few variables of the shell that started the run,
-  # so each make enters the flake's shell for its compiler.
-  - id: make_olddefconfig
+  # Each task runs from the flake's shell, whose compiler works in a
+  # task's unit, whatever shell started the run.
+  - id: kernel_merge_config
     run: >-
       nix develop path:examples/kbuild --command
-      make --directory=${LINUX} O=build olddefconfig
+      tasks/kernel/merge_config --directory ${LINUX} --profile guest
 
-  - id: make
+  - id: kernel_build
     run: >-
       nix develop path:examples/kbuild --command
-      make --directory=${LINUX} O=build --jobs=$(nproc)
+      tasks/kernel/build --directory ${LINUX}
+
+  - id: kernel_modules_install
+    run: >-
+      nix develop path:examples/kbuild --command
+      tasks/kernel/modules_install --directory ${LINUX}
 
   - id: nix_build
     run: nix build path:examples/kbuild
@@ -41,6 +41,8 @@ steps:
       ./result/qemu-system@kbuild.service
       ./result/virtiofsd@kbuild.service
       ./result/virtiofsd@kbuild.socket
+      ./result/virtiofsd@kbuild-modules.service
+      ./result/virtiofsd@kbuild-modules.socket
 
   - id: systemctl_start
     run: systemctl --user start qemu-system@kbuild.service
