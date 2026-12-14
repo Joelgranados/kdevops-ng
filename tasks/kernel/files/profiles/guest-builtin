@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: copyleft-next-0.3.1
+# Guest: a system of the Nix store on a kernel without modules
+# With no core/modules.config, kconfig builds in each driver that a
+# fragment sets to m, and the guest mounts no modules. Joined with a
+# profile that lists core/modules.config, they are modules again.
+# No fs fragment: the root is a tmpfs, and the store comes over virtiofs.
+core/64bit.config
+core/core.config
+core/systemd.config
+core/cgroup-extras.config
+core/initrd.config
+core/acpi-poweroff.config
+arch/${ARCH}.config
+virt/virtio-fs.config
+virt/virtio-net.config
+virt/vsock.config

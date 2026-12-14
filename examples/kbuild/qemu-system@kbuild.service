@@ -11,9 +11,6 @@ After=systemd-machined.socket
 Requires=virtiofsd@kbuild.socket
 After=virtiofsd@kbuild.socket
 Requires=virtiofsd@kbuild.service
-Requires=virtiofsd@kbuild-modules.socket
-After=virtiofsd@kbuild-modules.socket
-Requires=virtiofsd@kbuild-modules.service
 
 [Service]
 Type=simple
@@ -21,8 +18,7 @@ SyslogIdentifier=qemu-system@%i
 RuntimeDirectory=qemu-system/%i
 StateDirectory=qemu-system/%i
 WorkingDirectory=%S/qemu-system/%i
-# The kernel is the one kbuild.yaml builds in the Linux tree, and
-# virtiofsd@kbuild-modules.service shares its modules.
+# The kernel is the one kbuild.yaml builds in the Linux tree.
 ExecStart=@qemu@/bin/qemu-system-x86_64 \
     -machine q35 \
     -nodefaults \
@@ -42,8 +38,6 @@ ExecStart=@qemu@/bin/qemu-system-x86_64 \
     -machine memory-backend=systemd-mem \
     -chardev socket,id=systemd-virtiofs-store,path=%t/virtiofsd/%i/virtiofsd.sock \
     -device vhost-user-fs-pci,queue-size=1024,chardev=systemd-virtiofs-store,tag=store \
-    -chardev socket,id=systemd-virtiofs-modules,path=%t/virtiofsd/%i-modules/virtiofsd.sock \
-    -device vhost-user-fs-pci,queue-size=1024,chardev=systemd-virtiofs-modules,tag=modules \
     -qmp unix:%t/qemu-system/%i/qmp.sock,server=on,wait=off
 ExecStartPost=-@systemd@/bin/varlinkctl \
     call \

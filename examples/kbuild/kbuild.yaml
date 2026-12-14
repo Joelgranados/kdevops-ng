@@ -6,7 +6,7 @@ working_dir: ../..
 type: chain
 
 env:
-  # The Linux tree, which the units of the guest name as well.
+  # The Linux tree, which qemu-system@kbuild.service names as well.
   - LINUX: ${HOME}/src/linuxci
 
 # Stop the machine however the run ends.
@@ -16,21 +16,17 @@ handler_on:
 
 steps:
   # Each task runs from the flake's shell, whose compiler works in a
-  # task's unit, whatever shell started the run.
+  # task's unit, whatever shell started the run. The profile builds
+  # every driver in, so the guest mounts no modules.
   - id: kernel_merge_config
     run: >-
       nix develop path:examples/kbuild --command
-      tasks/kernel/merge_config --directory ${LINUX} --profile guest
+      tasks/kernel/merge_config --directory ${LINUX} --profile guest-builtin
 
   - id: kernel_build
     run: >-
       nix develop path:examples/kbuild --command
       tasks/kernel/build --directory ${LINUX}
-
-  - id: kernel_modules_install
-    run: >-
-      nix develop path:examples/kbuild --command
-      tasks/kernel/modules_install --directory ${LINUX}
 
   - id: nix_build
     run: nix build path:examples/kbuild
@@ -41,8 +37,6 @@ steps:
       ./result/qemu-system@kbuild.service
       ./result/virtiofsd@kbuild.service
       ./result/virtiofsd@kbuild.socket
-      ./result/virtiofsd@kbuild-modules.service
-      ./result/virtiofsd@kbuild-modules.socket
 
   - id: systemctl_start
     run: systemctl --user start qemu-system@kbuild.service

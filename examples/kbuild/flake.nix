@@ -29,24 +29,19 @@
 
     # What the kernel tasks run. A task's unit gets the shell's PATH and
     # none of the variables a Nix shell hands its compiler, so the
-    # compiler's wrapper names the libraries itself: libelf for objtool,
-    # and libcrypto for a configuration that signs modules.
+    # compiler's wrapper names libelf itself, which objtool links.
     devShells.x86_64-linux.default = pkgs.mkShellNoCC {
       packages = [
         (pkgs.gcc.overrideAttrs (old: {
           postFixup = old.postFixup + ''
-            echo "-idirafter ${pkgs.elfutils.dev}/include" \
-              "-idirafter ${pkgs.openssl.dev}/include" >>$out/nix-support/cc-cflags
-            echo "-L${pkgs.elfutils.out}/lib" \
-              "-L${pkgs.openssl.out}/lib" >>$out/nix-support/cc-ldflags
+            echo "-idirafter ${pkgs.elfutils.dev}/include" >>$out/nix-support/cc-cflags
+            echo "-L${pkgs.elfutils.out}/lib" >>$out/nix-support/cc-ldflags
           '';
         }))
         pkgs.bc
         pkgs.bison
         pkgs.flex
         pkgs.perl
-        # depmod, which modules_install runs
-        pkgs.kmod
         # tasks/common/task calls compgen, which the shell's own bash lacks
         pkgs.bashInteractive
       ];
@@ -76,19 +71,9 @@
               options = [ "ro" ];
             };
 
-            # Mount the modules of the tree's kernel, which a second
-            # virtiofsd shares with the tag "modules". The initrd mounts
-            # them, so they are there when udev first asks for a driver.
-            fileSystems."/lib/modules" = {
-              device = "modules";
-              fsType = "virtiofs";
-              options = [ "ro" ];
-              neededForBoot = true;
-            };
-
-            # The kernel that boots is the tree's, with the drivers that
-            # mount the two shares built in. The modules of nixpkgs' kernel
-            # do not fit it, so the initrd takes none of the default ones.
+            # The kernel that boots is the tree's, with every driver built
+            # in. The modules of nixpkgs' kernel do not fit it, so the
+            # initrd takes none of the default ones.
             boot.initrd.includeDefaultModules = false;
 
             # Disable early boot remount
