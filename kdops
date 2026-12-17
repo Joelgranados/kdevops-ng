@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: copyleft-next-0.3.1
+
+if [[ ${BASH_VERSINFO[0]} -lt 4 ]]; then
+	echo "error: kdevops-ng requires bash version 4 or later" >&2
+	exit 1
+fi
+
+# script basename and basedir
+BASENAME="$(basename "${BASH_SOURCE[0]}")"
+BASEDIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+
+USAGE="usage: ${BASENAME} [OPTIONS] TASK [TASK_ARGS]
+
+OPTIONS:
+  -h, --help      Help message
+
+TASK:
+  The task name without the \"task\" prefix.
+  Usually GROUP/NAME (like \"b4/prep\").
+
+TASK_ARGS:
+  These arguments are forwarded to the TASK"
+
+_fatal() {
+	local rc="$1"; shift
+	echo "$@"
+	exit "$rc"
+}
+
+_main() {
+	if ! tmp=$(getopt -o "+h" --long "help" -n "${BASH_SOURCE[0]}" -- "$@"); then
+		exit 1
+	fi
+
+	eval set -- "$tmp"
+	unset tmp
+
+	while true; do
+	case "$1" in
+
+	'-h' | '--help' )
+		_fatal 0 "$USAGE"
+		;;
+
+	'--' )
+		shift; break
+		;;
+
+	* )
+		exit 1
+		;;
+
+	esac
+	done
+
+	# Check if task is missing
+	if [[ $# -lt 1 ]]; then
+		_fatal 1 "error: TASK is missing"
+	fi
+
+	# keep TASK inside tasks/
+	if [[ "$1" == *..* ]]; then
+		_fatal 1 "error: TASK cannot contain \"..\": ${1}"
+	fi
+
+	local kd_task="$BASEDIR/tasks/${1}"; shift
+	# make sure TASK exists
+	if [[ ! -f "$kd_task" || ! -x "$kd_task" ]]; then
+		_fatal 1 "error: no such task: ${kd_task}"
+	fi
+
+	exec "$kd_task" "$@"
+}
+
+_main "$@"
