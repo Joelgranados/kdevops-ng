@@ -128,13 +128,14 @@ if git grep --line-number --extended-regexp '(bash|sh|python3?)[[:space:]]+-c\b'
 fi
 
 # 8. No sudo or file sourcing in tasks or workflows (designs/layers.md,
-#    layers 1 and 5).
+#    layers 1 and 5). The one file a task sources is tasks/common/lib.sh.
 bad_layer="$(
 	{
 		git grep --line-number --extended-regexp '(^|[[:space:];|&(])sudo[[:space:]]' \
 			-- tasks/ engines/ ':!tasks/*/files/*' || true
 		git grep --line-number --extended-regexp '^[[:space:]]*(source|\.)[[:space:]]' \
-			-- tasks/ engines/ ':!tasks/*/files/*' || true
+			-- tasks/ engines/ ':!tasks/*/files/*' |
+			grep --invert-match --extended-regexp ':source ".*/\.\./common/lib\.sh"$' || true
 	} | grep --invert-match --extended-regexp '^[^:]+:[0-9]+:[[:space:]]*#' || true
 )"
 if [ -n "$bad_layer" ]; then

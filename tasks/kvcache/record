@@ -41,6 +41,8 @@ elif [ -n "$shape" ]; then
 fi
 environment=()
 [ ! -f "$unit/environment" ] || mapfile -t environment <"$unit/environment"
+source "$(dirname "$0")/../common/lib.sh"
+kdops_require_cmd krecord https://github.com/linux-kdevops/kresults
 
 PS4='$ ' && set -o xtrace
 rm --recursive --force --verbose "$log"

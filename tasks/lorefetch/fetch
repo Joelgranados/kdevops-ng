@@ -35,6 +35,8 @@ done
 query="($terms) AND s:PATCH AND NOT s:Re AND NOT s:FAILED"
 query+=" AND NOT t:stable@vger.kernel.org AND d:30.days.ago.."
 kept=$directory/build/logs/lorefetch-fetch
+source "$(dirname "$0")/../common/lib.sh"
+kdops_require_cmd lorefetch https://github.com/dagomez137/lorefetch
 
 PS4='$ ' && set -o xtrace
 mkdir --parents --verbose "$maildir"/{cur,new,tmp} "$kept"

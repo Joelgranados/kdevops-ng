@@ -18,6 +18,8 @@ if [ "${1-}" != --directory ] || [ "${3-}" != --find ] || [ "${5-}" != --shape ]
 	exit 2
 fi
 qemu=$(realpath "${10}")
+source "$(dirname "$0")/../common/lib.sh"
+kdops_require_cmd krecord https://github.com/linux-kdevops/kresults
 
 PS4='$ ' && set -o xtrace
 # krecord reads the tree's commit and its .config from the tree.

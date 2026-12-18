@@ -16,6 +16,8 @@ if [ "${1-}" != --directory ] || [ "${3-}" != --unit ] || [ "${5-}" != -- ] || [
 fi
 directory=$2 unit=$(realpath "$4")/stderr tasks=$(realpath "$(dirname "$0")/..")
 shift 5
+source "$(dirname "$0")/../common/lib.sh"
+kdops_require_cmd krecord https://github.com/linux-kdevops/kresults
 
 PS4='$ ' && set -o xtrace
 cd "$directory"

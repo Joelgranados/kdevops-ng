@@ -44,6 +44,8 @@ if [ -d "$kept" ]; then
 fi
 filename=
 [ ! -f "$unit/environment" ] || filename=$(sed --quiet 's/^DEVICE=//p' "$unit/environment")
+source "$(dirname "$0")/../common/lib.sh"
+kdops_require_cmd krecord https://github.com/linux-kdevops/kresults
 
 PS4='$ ' && set -o xtrace
 rm --recursive --force --verbose "$log"

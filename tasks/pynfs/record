@@ -26,6 +26,8 @@ results=$state/pynfs/$release/results
 # The guest names the kernel it ran by its release and its .config.
 sum=$(sha256sum <"$directory/build/.config")
 built=$release-${sum::12}
+source "$(dirname "$0")/../common/lib.sh"
+kdops_require_cmd krecord https://github.com/linux-kdevops/kresults
 
 PS4='$ ' && set -o xtrace
 # Results of another build of the tree are not this one's to file.

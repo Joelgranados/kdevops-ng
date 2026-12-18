@@ -15,6 +15,8 @@ fi
 directory=$(realpath "$2") maildir=$4
 tasks=$(realpath "$(dirname "$0")/..")
 query=$(<"$directory/build/logs/lorefetch-fetch/query")
+source "$(dirname "$0")/../common/lib.sh"
+kdops_require_cmd krecord https://github.com/linux-kdevops/kresults
 
 PS4='$ ' && set -o xtrace
 # krecord reads the tree's commit from the tree.

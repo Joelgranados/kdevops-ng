@@ -38,6 +38,8 @@ elif [ -n "$shape" ]; then
 	echo "$0: a run on this host has no shape: give --shape ''" >&2
 	exit 2
 fi
+source "$(dirname "$0")/../common/lib.sh"
+kdops_require_cmd krecord https://github.com/linux-kdevops/kresults
 
 PS4='$ ' && set -o xtrace
 rm --recursive --force --verbose "$log"

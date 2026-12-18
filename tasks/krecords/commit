@@ -17,6 +17,8 @@ if [ "${1-}" != --path ] || [ "${3-}" != --ran ] || [ $# -ne 4 ]; then
 	exit 2
 fi
 path=$2 ran=$4
+source "$(dirname "$0")/../common/lib.sh"
+kdops_require_cmd krecord https://github.com/linux-kdevops/kresults
 
 PS4='$ ' && set -o xtrace
 krecord commit --path "$path" --ran "$ran"
