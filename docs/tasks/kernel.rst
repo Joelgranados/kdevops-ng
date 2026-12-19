@@ -560,7 +560,8 @@ checks:
          $ sudo apt install python3-sphinx
          $ sudo apt install rustc rust-src bindgen rustfmt rust-clippy
 
-The flake's shell has all of these tools.
+Of the tools in the lists above, the flake's shell has only GCC,
+:cmd:`make`, clang-tidy and Sphinx (:ref:`requirements-nix-tools`).
 
 :cmd:`krecord` names each tool by the package it comes from, and writes no
 record for a tool that comes from no package. A Rust toolchain that

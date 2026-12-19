@@ -21,6 +21,17 @@ status 2:
 
      tasks/kernel/build --directory ~/linux
 
+A task that runs :cmd:`krecord`, :doc:`lorefetch <lorefetch>` or
+``kvcache-bench`` first checks that ``PATH`` has the tool. Where ``PATH``
+lacks the tool, the task prints the address of the tool's sources on the
+standard error and exits with status 1:
+
+.. code-block:: console
+   :class: cmd-host
+
+   $ tasks/krecords/changed --since 0
+   tasks/krecords/changed: krecord is not on PATH: get it from https://github.com/linux-kdevops/kresults
+
 A task's log is a :term:`transcript <Transcript>`. The transcript shows each
 command after a ``$`` prompt, exactly as the command ran, followed by the
 command's output. A command line copied from the transcript does the same in

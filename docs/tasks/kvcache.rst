@@ -51,8 +51,8 @@ The workflow runs these tasks:
 
 - :src:`tasks/knix/build/kvcache-bench` and :src:`tasks/kvcache/install`
   build ``kvcache-bench`` and link it from ``~/.local/bin``. The shell of
-  :src:`tasks/nix/develop` leaves that directory out of its ``PATH``. The
-  shell provides its own ``kvcache-bench``.
+  :src:`tasks/nix/develop` leaves that directory out of its ``PATH``, and
+  has no ``kvcache-bench`` of its own.
 - :src:`tasks/knix/build/ebpf-syscall` builds the :term:`monitors <Monitor>`
   of `ebpf-syscall`_, which ``~/.local/state/knix/build/ebpf-syscall`` then
   names.
@@ -462,8 +462,8 @@ The host needs:
   which you install with :cmd:`apt` as root.
 - The driver's libraries at ``/run/opengl-driver/lib``.
 - :cmd:`jq` and ``krecord``, for the record (:doc:`/records`).
-- ``kvcache-bench`` on your ``PATH``. The shell of :src:`tasks/nix/develop`
-  has it. Outside that shell, put ``~/.local/bin`` on your ``PATH``.
+- ``kvcache-bench`` on your ``PATH``. The link to ``kvcache-bench`` is in
+  ``~/.local/bin``, so put that directory on your ``PATH``.
 - The server's port free (:ref:`kvcache-configurations`).
 
 Every CUDA program that Nix builds looks for the driver's libraries at that

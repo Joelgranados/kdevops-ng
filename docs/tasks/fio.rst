@@ -11,9 +11,9 @@ device of the host's own. Both places use the same tasks and the same
 files.
 
 The tasks run the fio that ``PATH`` has. On your host, that fio is the
-distribution's package, the build in the flake's shell, or a build of
-your tree. The two tasks below build fio from your tree and install it
-for you alone in ``~/.local/lib/fio``, with a link in ``~/.local/bin``. A
+distribution's package or a build of your tree. The two tasks below build
+fio from your tree and install it for you alone in ``~/.local/lib/fio``,
+with a link in ``~/.local/bin``. A
 guest's disk has its own build, which :src:`tasks/libguestfs/fio` makes
 with the guest's compiler and libraries and links to
 ``/usr/local/bin/fio``, first on the guest's ``PATH`` (:doc:`libguestfs`):

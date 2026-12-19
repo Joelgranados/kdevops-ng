@@ -96,12 +96,19 @@ enables neither by default. Enable both once for your user:
 Nix reads ``/etc/nix/nix.conf`` first, for every user, and then this file.
 `nix.conf`_ in the manual lists each setting.
 
+.. _requirements-nix-tools:
+
 Tools
 ~~~~~
 
-With Nix, the flake of kdevops-ng replaces the package lists on these
-pages, apart from what root installs for the host: the keys of the
-distributions' images (:ref:`requirements-libguestfs`) and driverctl.
+With Nix, the shell of kdevops-ng's flake has the tools that
+:src:`flake.nix` and :src:`checks.nix` list. The shell has none of
+`b4`_, `GnuPG`_, :doc:`fio </tasks/fio>`,
+:doc:`lorefetch </tasks/lorefetch>`, ``kvcache-bench`` and
+:cmd:`krecord`. Of the tools that build a kernel or `QEMU`_, the shell
+has only GCC, :cmd:`make`, Git and `Python`_. Root installs the keys of
+the distributions' images (:ref:`requirements-libguestfs`) and
+driverctl.
 On an arm64 host the flake has no ``guestfs-tools``, because nixpkgs has
 the appliance of libguestfs for x86 alone. No task of :doc:`/tasks/libguestfs`
 runs on such a host.
@@ -223,7 +230,7 @@ qemu-system-generator
 =====================
 
 `qemu-system-generator`_ turns a ``.qemu`` file into the `systemd`_ units
-that run a `QEMU`_ machine. Install it for your user from its sources.
+that run a QEMU machine. Install it for your user from its sources.
 Its `Installation`_ page has the details, and the install for every user
 of the host.
 
@@ -606,7 +613,7 @@ Requirements of each part
 
 Each part of kdevops-ng lists the tools it needs on its own page:
 
-- :ref:`The b4 tasks <requirements-b4>`: `b4`_, Git and `GnuPG`_.
+- :ref:`The b4 tasks <requirements-b4>`: b4, Git and GnuPG.
 - :ref:`The git task <requirements-git>`: Git.
 - :ref:`The libguestfs tasks <requirements-libguestfs>`: `curl`_, GnuPG
   and two packages that hold distributions' GPG keys.
@@ -651,6 +658,7 @@ Each part of kdevops-ng lists the tools it needs on its own page:
 .. _nix.conf: https://nix.dev/manual/nix/2.34/command-ref/conf-file
 .. _nixpkgs: https://github.com/NixOS/nixpkgs
 .. _Perl: https://www.perl.org
+.. _Python: https://www.python.org
 .. _single-user: https://nix.dev/manual/nix/2.34/installation/single-user
 .. _QEMU: https://www.qemu.org
 .. _qemu-system-generator: https://github.com/linux-kdevops/qemu-system-generator
