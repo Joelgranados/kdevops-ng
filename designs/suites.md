@@ -23,10 +23,10 @@ metal, and what a new one adds. The reasons are in `designs/units.md`,
   distribution's package.
 - A suite that is one program, as fio is, is run by its name from
   `PATH`, and no task names the directory of an install. A host takes
-  it from the distribution's package, from the Nix shell or from an
-  install of the developer's tree, and changes among them by `PATH`
-  alone. In a disk that `tasks/libguestfs/fio` built, the tree's build
-  is first on `PATH`, as `/usr/local/bin/fio`, ahead of the
+  it from the distribution's package or from an install of the
+  developer's tree, and changes between them by `PATH` alone. In a disk
+  that `tasks/libguestfs/fio` built, the tree's build is first on
+  `PATH`, as `/usr/local/bin/fio`, ahead of the
   distribution's fio that the `blktests` profile installs. blktests'
   own tests then run that build too.
 - The monitors of ebpf-syscall are programs of a tree under review as

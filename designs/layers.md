@@ -107,8 +107,9 @@ A tool does the work; a task binds one tool to one goal
   a task. When a tool has an option for its working directory, as
   `make --directory` or `git -C`, the task passes that option instead of
   `cd`.
-- Never does: source a file, call another task, hide lifecycle logic in
-  executable `before`/`after` scripts under `tasks/*/files/` (T7),
+- Never does: source a file other than `tasks/common/lib.sh` (T1), call
+  another task, hide lifecycle logic in executable `before`/`after`
+  scripts under `tasks/*/files/` (T7),
   redirect its own transcript into a private log file, loop over work
   items, retry, sleep, poll, branch on an input or on another task's
   output to choose how to work (layer 11), link or manage runtime
@@ -119,8 +120,8 @@ A tool does the work; a task binds one tool to one goal
 - Interface: takes `--option VALUE`, optional arguments after `--` (I4),
   and the tool's documented environment variables (I2); hands `name=value`
   facts on standard output (O1), output files, and exit status 0 when the
-  tool ran, 2 on bad usage, or the tool's failure status when the tool
-  could not run.
+  tool ran, 2 on bad usage, 1 where `PATH` lacks a tool that the task
+  tests for, or the tool's failure status when the tool could not run.
 - Boundary test: would a developer type this command line for one goal,
   with nothing left to decide?
 

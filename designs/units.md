@@ -75,9 +75,12 @@ Section 7 says which tasks take `--host`.
 
 ## 2. Task form
 
-A task is self-contained. It sources no file. What it needs is in its
-own text, or in a data file beside it, as the profiles of
-`merge_config`. A machine that sees the checkout can run the task, and
+A task is self-contained except for one file. A task that runs a tool
+which a developer installs sources `tasks/common/lib.sh`, whose
+function tests that `PATH` has the tool (`designs/tasks.md`, 5).
+Everything else that a task needs is in the task's own text, or in a
+data file beside the task, as the profiles of `merge_config` are. A
+machine that sees the checkout can run the task, and
 nothing is cloned or copied there (principle 2). An engine does not send
 a task's text to a machine (section 7).
 
@@ -195,7 +198,7 @@ systemd-run --user --unit=NAME --wait --collect --quiet --same-dir \
   bound in would hide a toolchain that lives in the home.
 - The unit gets no variable that says where a distribution keeps a
   library (U3). kbuild reads the Rust library's sources under the
-  compiler's sysroot, and the flake's `rustc` has them there
+  compiler's sysroot, and knix's `rustc` has them there
   (`designs/nix.md`, 5), so no `RUST_LIB_SRC` is set in a shell or
   handed to a unit. A unit started from a shell that had the variable
   did not get it, and its kernel had no `CONFIG_RUST_IS_AVAILABLE`. A variable
@@ -453,8 +456,9 @@ guest the controller made, which systemd reaches by its name:
 `tasks/qemu-system/is-active --host NAME` waits there for a guest to
 boot.
 
-A task that sources a shared file cannot be placed in a guest. A start
-that sourced a file which runs `git` failed in a guest with status 127.
+The file that a task sources runs no tool, so that the task can be
+placed in a guest. A start that sourced a file which runs `git` failed
+in a guest with status 127.
 
 A tree that a workflow names for a step on a node is written under
 `${HOME}`, since a property of a unit takes an absolute path

@@ -80,8 +80,8 @@ be explained, which costs a reader more than the repeated lines do.
   lines.
 - 15 tasks of `tasks/kernel` each carry make's variables for a
   reproducible build, and six tasks the lines that read a tree's
-  commit and its address. They stay: a task sources no file
-  (`designs/units.md`, 2).
+  commit and its address. They stay: the file that a task sources
+  holds no part of a command (`designs/tasks.md`, T1).
 - `tasks/krecords/files/tools` is a program of 47 lines with a loop and a
   branch for each package manager. It finds which package or store
   path a tool came from, for the record. It stays in Bash and here: it

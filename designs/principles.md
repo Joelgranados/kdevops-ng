@@ -51,9 +51,7 @@ installer, as cargo, pip or rustup, download a crate, a wheel, a module
 or a compiler. A tool whose sources need one the distribution lacks is
 not built. For now one tool is the exception: Dagu, the engine that
 runs the workflows, whose branch has what its own tree has not taken.
-Only Nix ships it, as a package of the flake, beside the tools another
-distribution's developer builds from a tree: krecord, lorefetch and fio.
-On another distribution
+Only Nix ships it, as a package of the flake. On another distribution
 `go build` downloads the modules its tree names, and its compiler still
 comes from the distribution. QEMU's build is the other:
 `tasks/qemu/subprojects` has Meson download the Git subprojects the

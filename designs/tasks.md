@@ -50,10 +50,13 @@ tool reports for itself, so nothing stands between the two (T1).
 
 A task calls the tool built for the job and copies no logic a tool holds.
 It runs the tool by its own command line, and its log is those lines as
-Bash traces them, so a developer can run any of them again. No task
-sources a file, so no function runs the tool for it. What several tasks
-need is a data file under `files/`, which each reads with a tool, as
-nine tasks of `tasks/libguestfs` read the order of a disk's layers from
+Bash traces them, so a developer can run any of them again. No function
+runs the tool for a task. The one file that a task sources is
+`tasks/common/lib.sh`. The function of that file tests that `PATH` has
+a tool before the task's first command, and holds no part of a command
+(section 5). Anything else that several tasks need is a data file under
+`files/`, which each task reads with a tool, as nine tasks of
+`tasks/libguestfs` read the order of a disk's layers from
 `tasks/libguestfs/files/layers`. A
 task never checks what its tool decides: where the tool would refuse an
 argument, the task passes it and the tool answers. A program a tool
@@ -184,6 +187,14 @@ task somewhere to hide. It also ties a task to a checkout that holds
 the file (`designs/units.md`, 8). An argument array in the task,
 `"${make[@]}"`, holds the arguments once and prints as the command.
 
+`kdops_require_cmd` of `tasks/common/lib.sh` runs no tool. A task calls
+the function above `PS4='$ ' && set -o xtrace`, so Bash traces no line
+of the function. The function is Bash alone, so the function runs
+wherever the task runs. Without the function, each of the 24 tasks that
+call `kdops_require_cmd` would hold the function's lines. A task that
+calls the function runs only from a checkout that holds
+`tasks/common/lib.sh`.
+
 ## 4. A task's inputs and results
 
 - I1. A task takes options, `--option VALUE`, each naming what it works
@@ -266,11 +277,20 @@ the reason for each part.
 - Above `PS4='$ ' && set -o xtrace` are the values the commands need,
   such as a place or an argument array. That part stays short, and
   holds nothing a developer would type.
-- Below it are the commands. The log shows each after a `$` prompt, as
-  it ran. A command that makes or removes a file or a directory, as
-  `mkdir`, `ln` or `rm`, takes `--verbose`, so the log shows what
-  changed, unless a record reads the stream it writes to, which holds
-  only what the tool said (R2).
+- A task that runs `krecord`, `lorefetch` or `kvcache-bench` ends that
+  part with two lines. The task sources `tasks/common/lib.sh` and calls
+  `kdops_require_cmd` with the tool's name and the address of the
+  tool's sources. A host has each of these tools only where a developer
+  installed the tool. Where `PATH` lacks the tool, `kdops_require_cmd`
+  prints the address and ends the task with status 1, before the task's
+  first command. Without the call, the task fails with status 127 at
+  the line that runs the tool, and Bash's message names no place to get
+  the tool.
+- Below the `PS4` line are the commands. The log shows each after a `$`
+  prompt, as it ran. A command that makes or removes a file or a
+  directory, as `mkdir`, `ln` or `rm`, takes `--verbose`, so the log
+  shows what changed, unless a record reads the stream it writes to,
+  which holds only what the tool said (R2).
 - Every option takes its long form where its tool has one, `--parents`
   and not `-p`, in a task, a workflow, a doc and a commit message alike.
   A developer runs a logged line again, and a long option says what it
@@ -326,10 +346,10 @@ the reason for each part.
   kdevops-ng's own goes through the unit's
   environment. Nor does what a distribution sets for its compiler to
   find a library, as Nix's `NIX_CFLAGS_COMPILE` and `PKG_CONFIG_PATH`:
-  such a variable says nothing of what to build (I2). The flake's
-  compilers and pkg-config are wrapped to find their libraries with
-  `PATH` alone, and its `rustc` has the Rust library's sources under
-  its sysroot (`designs/nix.md`, 5).
+  such a variable says nothing of what to build (I2). knix wraps the
+  compilers and pkg-config of its shells so that each finds its
+  libraries with `PATH` alone, and knix's `rustc` has the Rust
+  library's sources under its sysroot (`designs/nix.md`, 5).
 - U4. The unit's settings are options of `systemd-run` on the logged
   line: what it sees read-only (principle 4) and what it may write.
   `tasks/systemd/run` holds the ones every unit takes, and the caller
@@ -519,8 +539,8 @@ A task's environment holds more than I2 names:
   whatever `~/.config/environment.d` or a desktop session put there. No
   log shows it.
 - The log shows `--setenv=PATH` and not the directories, so the line
-  alone does not say which tools ran. Nix's shell names over a hundred
-  of them, which the line would then carry on every run.
+  alone does not say which tools ran. Nix's shell names dozens of
+  them, which the line would then carry on every run.
 - A unit takes no directory whose path has a space, a quote or a
   backslash: systemd reads `ReadWritePaths=` as a list of words and
   refuses the unit before the tool starts.
