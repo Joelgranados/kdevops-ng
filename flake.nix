@@ -4,12 +4,14 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    dagu.url = "github:Joelgranados/dagu?ref=bd8aec0f6c7ca2463366b97234809d70c7c969bd";
   };
 
   outputs =
     {
       self,
       nixpkgs,
+      dagu,
       ...
     }:
     let
@@ -22,7 +24,7 @@
     in
     {
       packages = forAllSystems (pkgs: {
-        dagu = pkgs.callPackage ./nix/dagu/package.nix { };
+        dagu = dagu.packages.${pkgs.stdenv.hostPlatform.system}.dagu;
         monitors = pkgs.callPackage ./nix/monitors/package.nix { };
       });
 
