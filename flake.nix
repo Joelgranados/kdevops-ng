@@ -26,6 +26,25 @@
       packages = forAllSystems (pkgs: {
         dagu = dagu.packages.${pkgs.stdenv.hostPlatform.system}.dagu;
         monitors = pkgs.callPackage ./nix/monitors/package.nix { };
+        kdops = pkgs.stdenv.mkDerivation {
+          pname = "kdops";
+          version = "0";
+          src = ./.;
+          # The build's bash has no compgen, which a task calls.
+          dontPatchShebangs = true;
+          installPhase = ''
+            # These read the checkout outside tasks/.
+            rm tasks/kernel/merge_config tasks/nix/develop tasks/qemu-system/shape \
+              tasks/libguestfs/blktests-setup tasks/kvcache/install \
+              tasks/{fio,replay,kvcache}/{prepare,record} \
+              tasks/knix/{closure,closure-tree}
+            rm --recursive tasks/knix/build
+            mkdir --parents $out/bin $out/share/kdevops-ng
+            cp --recursive kdops tasks $out/share/kdevops-ng
+            ln --symbolic ../share/kdevops-ng/kdops $out/bin/kdops
+          '';
+        };
+        default = self.packages.${pkgs.stdenv.hostPlatform.system}.kdops;
       });
 
       devShells = forAllSystems (pkgs: {
