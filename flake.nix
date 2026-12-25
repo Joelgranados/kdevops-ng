@@ -44,6 +44,13 @@
             ln --symbolic ../share/kdevops-ng/kdops $out/bin/kdops
           '';
         };
+        kdops-dagu = pkgs.symlinkJoin {
+          name = "kdops-dagu";
+          paths = [
+            self.packages.${pkgs.stdenv.hostPlatform.system}.kdops
+            self.packages.${pkgs.stdenv.hostPlatform.system}.dagu
+          ];
+        };
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.kdops;
       });
 
