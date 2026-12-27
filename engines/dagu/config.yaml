@@ -17,6 +17,7 @@ env_passthrough:
   - XDG_CONFIG_HOME
   - XDG_CACHE_HOME
   - XDG_DATA_HOME
+  - KFRAGMENTS_PATH
   - ARCH
   - LLVM
   - CC
