@@ -5,6 +5,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     dagu.url = "github:Joelgranados/dagu?ref=bd8aec0f6c7ca2463366b97234809d70c7c969bd";
+    kfragments.url = "github:Joelgranados/kfragments?ref=b2c5d44b6aaec164a2824416c7fc4051a14fdab5";
   };
 
   outputs =
@@ -12,6 +13,7 @@
       self,
       nixpkgs,
       dagu,
+      kfragments,
       ...
     }:
     let
@@ -25,6 +27,7 @@
     {
       packages = forAllSystems (pkgs: {
         dagu = dagu.packages.${pkgs.stdenv.hostPlatform.system}.dagu;
+        kfragments = kfragments.packages.${pkgs.stdenv.hostPlatform.system}.kfragments;
         monitors = pkgs.callPackage ./nix/monitors/package.nix { };
         kdops = pkgs.stdenv.mkDerivation {
           pname = "kdops";
@@ -34,7 +37,7 @@
           dontPatchShebangs = true;
           installPhase = ''
             # These read the checkout outside tasks/.
-            rm tasks/kernel/merge_config tasks/nix/develop tasks/qemu-system/shape \
+            rm tasks/nix/develop tasks/qemu-system/shape \
               tasks/libguestfs/blktests-setup tasks/kvcache/install \
               tasks/{fio,replay,kvcache}/{prepare,record} \
               tasks/knix/{closure,closure-tree}
@@ -49,6 +52,7 @@
           paths = [
             self.packages.${pkgs.stdenv.hostPlatform.system}.kdops
             self.packages.${pkgs.stdenv.hostPlatform.system}.dagu
+            self.packages.${pkgs.stdenv.hostPlatform.system}.kfragments
           ];
         };
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.kdops;
