@@ -1,21 +1,28 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: copyleft-next-0.3.1
-## Usage: tasks/kernel/merge_config --directory DIR --profile NAME[+NAME...] [-- ARGUMENT...]
+## Usage: tasks/kernel/merge_config --directory DIR --profile NAME[+NAME...] [--set SYMBOL=VALUE]... [-- ARGUMENT...]
 ##
 ## Make build/.config of the Linux tree in DIR from the kfragments
-## fragments each tasks/kernel/files/profiles/NAME lists:
+## fragments each tasks/kernel/files/profiles/NAME lists, and then from
+## each SYMBOL=VALUE, which wins over what a fragment sets:
 ##
 ##   tasks/kernel/merge_config --directory ~/linux --profile xfs-filesystem
 ##   tasks/kernel/merge_config --directory ~/linux \
 ##       --profile block-layer+nvm-express-driver
+##   tasks/kernel/merge_config --directory ~/linux --profile proc-sysctl \
+##       --set CONFIG_SYSCTL_KUNIT_TEST=y
 set -o errexit -o nounset -o pipefail
-if [ "${1-}" != --directory ] || [ "${3-}" != --profile ] || [ $# -lt 4 ] ||
-	[ "${5---}" != -- ]; then
-	sed --quiet 's/^## \{0,1\}//p' "$0" >&2
-	exit 2
-fi
+usage() { sed --quiet 's/^## \{0,1\}//p' "$0" >&2 && exit 2; }
+[ "${1-}" = --directory ] && [ "${3-}" = --profile ] && [ $# -ge 4 ] || usage
 directory=$2 profile=$4
 shift 4
+settings=()
+while [ "${1-}" = --set ]; do
+	[ $# -ge 2 ] || usage
+	settings+=("$2")
+	shift 2
+done
+[ "${1---}" = -- ] || usage
 [ $# -eq 0 ] || shift
 files=$(realpath "$(dirname "$0")")/files
 kfrag_path=${KFRAGMENTS_PATH:-$(dirname "$0")/../../vendor/kfragments}
@@ -33,6 +40,8 @@ selected=$(grep --fixed-strings --line-regexp --file=<(echo "$lists") "$files/fr
 mapfile -t fragments <<<"$selected"
 fragments=("${fragments[@]//\$\{ARCH\}/$arch}")
 fragments=("${fragments[@]/#/build/kfragments/}")
+# The settings are one more fragment, merged last, so each one wins.
+[ "${#settings[@]}" -eq 0 ] || fragments+=(build/.config.custom)
 
 PS4='$ ' && set -o xtrace
 # merge_config.sh is a script of the tree, which names it from its top.
@@ -41,7 +50,8 @@ mkdir --parents --verbose build
 # The link keeps this host's paths out of the log and the record.
 ln --symbolic --force --no-dereference --verbose "$configs" build/kfragments
 # A run that fails would leave the names of another configuration.
-rm --force --verbose build/.config.{name,fragments}
+rm --force --verbose build/.config.{name,fragments,custom}
+[ "${#settings[@]}" -eq 0 ] || printf '%s\n' "${settings[@]}" | tee build/.config.custom
 # No -y, though kfragments recommends it with a builtin/ fragment: a
 # builtin fragment wins by coming after the one it overrides.
 scripts/kconfig/merge_config.sh -n -O build "$@" "${fragments[@]}"
