@@ -13,56 +13,74 @@
 ##       --machine .host --config tasks/vllm/files/configs/lmcache.yaml \
 ##       --preset swebench-realistic --shape ''
 set -o errexit -o nounset -o pipefail
-if [ "${1-}" != --directory ] || [ "${3-}" != --unit ] || [ "${5-}" != --machine ] ||
-	[ "${7-}" != --config ] || [ "${9-}" != --preset ] || [ "${11-}" != --shape ] ||
-	[ $# -ne 12 ]; then
-	sed --quiet 's/^## \{0,1\}//p' "$0" >&2
-	exit 2
-fi
-directory=$(realpath "$2") machine=$6 preset=${10} shape=${12}
-unit=$(realpath "$4")
-instance=$(basename "$8" .yaml)
+usage() { sed --quiet 's/^## \{0,1\}//p' "$0" >&2 && exit 2; }
+parse() {
+	local arguments longoptions=directory:,unit:,machine:,config:,preset:,shape:
+	unset "${!kdopst_@}"
+	arguments=$(getopt --options '' --longoptions "$longoptions" --name "$0" -- "$@") || usage
+	eval set -- "$arguments"
+	while [ "$1" != -- ]; do
+		case $1 in
+		--directory) kdopst_directory=$2 ;;
+		--unit) kdopst_unit=$2 ;;
+		--machine) kdopst_machine=$2 ;;
+		--config) kdopst_config=$2 ;;
+		--preset) kdopst_preset=$2 ;;
+		--shape) kdopst_shape=$2 ;;
+		*) usage ;;
+		esac
+		shift 2
+	done
+	shift
+	[ -v kdopst_directory ] && [ -v kdopst_unit ] && [ -v kdopst_machine ] &&
+		[ -v kdopst_config ] && [ -v kdopst_preset ] && [ -v kdopst_shape ] || usage
+	[ $# -eq 0 ] || usage
+}
+parse "$@"
+kdopst_directory=$(realpath "$kdopst_directory")
+kdopst_unit=$(realpath "$kdopst_unit")
+instance=$(basename "$kdopst_config" .yaml)
 files=$(realpath "$(dirname "$0")")/files
 tasks=$(realpath "$(dirname "$0")/..")
 krecords=$tasks/krecords/files
-log=$directory/build/logs/kvcache-record/$instance/$preset
-release=$(<"$directory/build/include/config/kernel.release")
+log=$kdopst_directory/build/logs/kvcache-record/$instance/$kdopst_preset
+release=$(<"$kdopst_directory/build/include/config/kernel.release")
 virtual=()
-if [ "$machine" != .host ]; then
-	[ -n "$shape" ] || {
+if [ "$kdopst_machine" != .host ]; then
+	[ -n "$kdopst_shape" ] || {
 		echo "$0: a run in a machine needs its --shape" >&2
 		exit 2
 	}
-	pid=$(systemctl --user show --property=MainPID --value "qemu-system@$machine.service")
-	virtual=(--qemu "$(readlink "/proc/$pid/exe")" --shape "$shape")
-elif [ -n "$shape" ]; then
+	pid=$(systemctl --user show --property=MainPID --value "qemu-system@$kdopst_machine.service")
+	virtual=(--qemu "$(readlink "/proc/$pid/exe")" --shape "$kdopst_shape")
+elif [ -n "$kdopst_shape" ]; then
 	echo "$0: a run on this host has no shape: give --shape ''" >&2
 	exit 2
 fi
 environment=()
-[ ! -f "$unit/environment" ] || mapfile -t environment <"$unit/environment"
+[ ! -f "$kdopst_unit/environment" ] || mapfile -t environment <"$kdopst_unit/environment"
 
 PS4='$ ' && set -o xtrace
 rm --recursive --force --verbose "$log"
 mkdir --parents --verbose "$log/cgroup"
 IFS=$'\t' read -r ran exit_status timestamp seconds \
-	< <(awk --file "$krecords/unit.awk" -v dir="$log" "$unit/stderr")
+	< <(awk --file "$krecords/unit.awk" -v dir="$log" "$kdopst_unit/stderr")
 if [ "$ran" != "$release" ]; then
-	echo "$0: the run in $unit was on the kernel ${ran:-of no unit}, not $release" >&2
+	echo "$0: the run in $kdopst_unit was on the kernel ${ran:-of no unit}, not $release" >&2
 	exit 1
 fi
 if [ -z "$exit_status" ]; then
-	echo "$0: kvcache-bench did not run in $unit" >&2
+	echo "$0: kvcache-bench did not run in $kdopst_unit" >&2
 	exit 1
 fi
 started=$(date --utc --date="$timestamp" +%FT%TZ)
 smart_before=/dev/null
-[ ! -f "$unit/monitors/smart-log.after.json" ] ||
-	smart_before=$unit/monitors/smart-log.before.json
-output=kvcache-bench/$instance/$preset.json
+[ ! -f "$kdopst_unit/monitors/smart-log.after.json" ] ||
+	smart_before=$kdopst_unit/monitors/smart-log.before.json
+output=kvcache-bench/$instance/$kdopst_preset.json
 device=()
-if [ -d "$unit/device" ]; then
-	kept=$unit/device
+if [ -d "$kdopst_unit/device" ]; then
+	kept=$kdopst_unit/device
 	pcie=/dev/null
 	[ ! -f "$kept/pcie" ] || pcie=$kept/pcie
 	jq --null-input --rawfile model "$kept/model" --rawfile size "$kept/size" \
@@ -73,72 +91,72 @@ if [ -d "$unit/device" ]; then
 		--rawfile filesystem "$kept/filesystem" \
 		--from-file "$krecords/device.jq" >"$log/device.json"
 	model=$(jq --raw-output --from-file "$krecords/slug.jq" "$log/device.json")
-	output=kvcache-bench/$instance/$model/$preset.json
+	output=kvcache-bench/$instance/$model/$kdopst_preset.json
 	device=(--device "$log/device.json")
 fi
 : >"$log/metrics"
 : >"$log/histograms"
-if [ -f "$unit/summary.json" ]; then
-	jq --raw-output --from-file "$files/metrics.jq" "$unit/summary.json" >"$log/metrics"
-	[ ! -f "$unit/dmon" ] ||
-		jq --raw-input --slurp --raw-output --slurpfile summary "$unit/summary.json" \
-			--from-file "$files/dmon.jq" "$unit/dmon" >>"$log/metrics"
+if [ -f "$kdopst_unit/summary.json" ]; then
+	jq --raw-output --from-file "$files/metrics.jq" "$kdopst_unit/summary.json" >"$log/metrics"
+	[ ! -f "$kdopst_unit/dmon" ] ||
+		jq --raw-input --slurp --raw-output --slurpfile summary "$kdopst_unit/summary.json" \
+			--from-file "$files/dmon.jq" "$kdopst_unit/dmon" >>"$log/metrics"
 	compute_before=/dev/null
-	[ ! -f "$unit/compute-apps.before" ] ||
-		compute_before=$unit/compute-apps.before
-	[ ! -f "$unit/compute-apps" ] ||
-		jq --raw-input --slurp --raw-output --rawfile procs "$unit/server/cgroup.procs" \
+	[ ! -f "$kdopst_unit/compute-apps.before" ] ||
+		compute_before=$kdopst_unit/compute-apps.before
+	[ ! -f "$kdopst_unit/compute-apps" ] ||
+		jq --raw-input --slurp --raw-output --rawfile procs "$kdopst_unit/server/cgroup.procs" \
 			--rawfile before "$compute_before" \
-			--from-file "$files/compute-apps.jq" "$unit/compute-apps" >>"$log/metrics"
-	[ ! -f "$unit/stat.after" ] ||
-		jq --null-input --raw-output --rawfile before "$unit/stat.before" \
-			--rawfile after "$unit/stat.after" --from-file "$files/stat.jq" >>"$log/metrics"
-	[ ! -f "$unit/monitors/smart-log.after.json" ] ||
+			--from-file "$files/compute-apps.jq" "$kdopst_unit/compute-apps" >>"$log/metrics"
+	[ ! -f "$kdopst_unit/stat.after" ] ||
+		jq --null-input --raw-output --rawfile before "$kdopst_unit/stat.before" \
+			--rawfile after "$kdopst_unit/stat.after" --from-file "$files/stat.jq" >>"$log/metrics"
+	[ ! -f "$kdopst_unit/monitors/smart-log.after.json" ] ||
 		jq --null-input --raw-output --slurpfile before "$smart_before" \
-			--slurpfile after "$unit/monitors/smart-log.after.json" \
+			--slurpfile after "$kdopst_unit/monitors/smart-log.after.json" \
 			--from-file "$krecords/smart.jq" >>"$log/metrics"
-	[ ! -f "$unit/monitors/vmstat.after" ] ||
+	[ ! -f "$kdopst_unit/monitors/vmstat.after" ] ||
 		"$tasks/../monitors/kmon" vmstat diff \
-			"$unit/monitors/vmstat.before" "$unit/monitors/vmstat.after" >>"$log/metrics"
-	[ ! -f "$unit/monitors/mthp-stats.after" ] ||
+			"$kdopst_unit/monitors/vmstat.before" "$kdopst_unit/monitors/vmstat.after" >>"$log/metrics"
+	[ ! -f "$kdopst_unit/monitors/mthp-stats.after" ] ||
 		"$tasks/../monitors/kmon" mthp diff \
-			"$unit/monitors/mthp-stats.before" "$unit/monitors/mthp-stats.after" >>"$log/metrics"
-	[ ! -f "$unit/monitors/buddyinfo.after" ] ||
+			"$kdopst_unit/monitors/mthp-stats.before" "$kdopst_unit/monitors/mthp-stats.after" >>"$log/metrics"
+	[ ! -f "$kdopst_unit/monitors/buddyinfo.after" ] ||
 		"$tasks/../monitors/kmon" buddyinfo diff \
-			"$unit/monitors/buddyinfo.before" "$unit/monitors/buddyinfo.after" >>"$log/metrics"
-	[ ! -f "$unit/monitors/pagetypeinfo.after" ] ||
+			"$kdopst_unit/monitors/buddyinfo.before" "$kdopst_unit/monitors/buddyinfo.after" >>"$log/metrics"
+	[ ! -f "$kdopst_unit/monitors/pagetypeinfo.after" ] ||
 		"$tasks/../monitors/kmon" pagetypeinfo diff \
-			"$unit/monitors/pagetypeinfo.before" "$unit/monitors/pagetypeinfo.after" >>"$log/metrics"
-	[ ! -f "$unit/monitors/procstat.after" ] ||
+			"$kdopst_unit/monitors/pagetypeinfo.before" "$kdopst_unit/monitors/pagetypeinfo.after" >>"$log/metrics"
+	[ ! -f "$kdopst_unit/monitors/procstat.after" ] ||
 		"$tasks/../monitors/kmon" procstat diff \
-			"$unit/monitors/procstat.before" "$unit/monitors/procstat.after" >>"$log/metrics"
-	seconds=$(jq .wall_seconds "$unit/summary.json")
-	[ ! -f "$unit/monitors/blockstat.after" ] ||
+			"$kdopst_unit/monitors/procstat.before" "$kdopst_unit/monitors/procstat.after" >>"$log/metrics"
+	seconds=$(jq .wall_seconds "$kdopst_unit/summary.json")
+	[ ! -f "$kdopst_unit/monitors/blockstat.after" ] ||
 		"$tasks/../monitors/kmon" blockstat diff --seconds "$seconds" \
-			"$unit/monitors/blockstat.before" "$unit/monitors/blockstat.after" >>"$log/metrics"
-	[ ! -f "$unit/monitors/perf-stat.csv" ] ||
+			"$kdopst_unit/monitors/blockstat.before" "$kdopst_unit/monitors/blockstat.after" >>"$log/metrics"
+	[ ! -f "$kdopst_unit/monitors/perf-stat.csv" ] ||
 		"$tasks/../monitors/kmon" perf-stat parse \
-			"$unit/monitors/perf-stat.csv" >>"$log/metrics"
-	if [ -d "$unit/monitors" ]; then
-		find "$unit/monitors" -name '*_monitor' -exec cat {} + >"$log/monitors"
+			"$kdopst_unit/monitors/perf-stat.csv" >>"$log/metrics"
+	if [ -d "$kdopst_unit/monitors" ]; then
+		find "$kdopst_unit/monitors" -name '*_monitor' -exec cat {} + >"$log/monitors"
 		jq --raw-output --slurp --from-file "$krecords/monitors.jq" "$log/monitors" >>"$log/metrics"
 		jq --raw-output --slurp --from-file "$krecords/histograms.jq" "$log/monitors" >"$log/histograms"
-		if [ -f "$unit/monitors/buddyinfo.before" ] && [ -f "$unit/monitors/buddyinfo.after" ]; then
+		if [ -f "$kdopst_unit/monitors/buddyinfo.before" ] && [ -f "$kdopst_unit/monitors/buddyinfo.after" ]; then
 			"$tasks/../monitors/kmon" buddyinfo hist \
-				"$unit/monitors/buddyinfo.before" "$unit/monitors/buddyinfo.after" >>"$log/histograms"
-		elif [ -f "$unit/monitors/buddyinfo.after" ]; then
-			"$tasks/../monitors/kmon" buddyinfo hist "$unit/monitors/buddyinfo.after" >>"$log/histograms"
+				"$kdopst_unit/monitors/buddyinfo.before" "$kdopst_unit/monitors/buddyinfo.after" >>"$log/histograms"
+		elif [ -f "$kdopst_unit/monitors/buddyinfo.after" ]; then
+			"$tasks/../monitors/kmon" buddyinfo hist "$kdopst_unit/monitors/buddyinfo.after" >>"$log/histograms"
 		fi
 	fi
 fi
-cd "$directory"
-env "${environment[@]}" krecord sample --command "kvcache-bench --preset $preset" \
+cd "$kdopst_directory"
+env "${environment[@]}" krecord sample --command "kvcache-bench --preset $kdopst_preset" \
 	--output "$output" --exit "$exit_status" \
 	--started "$started" --seconds "$seconds" \
-	--machine "$unit/machine" "${virtual[@]}" "${device[@]}" \
-	--resources "$log/cgroup" --server "$unit/server" \
+	--machine "$kdopst_unit/machine" "${virtual[@]}" "${device[@]}" \
+	--resources "$log/cgroup" --server "$kdopst_unit/server" \
 	--metrics "$log/metrics" --histograms "$log/histograms" \
-	--job "$unit/job.yaml" --line "$log/unit" --output-file "$log/stderr" \
+	--job "$kdopst_unit/job.yaml" --line "$log/unit" --output-file "$log/stderr" \
 	--config build/.config --configuration-file build/.config.name \
 	--producer kdevops-ng --producer-tree "$tasks"
 exit "$exit_status"
