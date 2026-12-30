@@ -290,6 +290,8 @@
                 # What engines/dagu/facts writes a list with.
                 pkgs.jq
                 pkgs.python3
+                # getopt, for the tasks that the tests run.
+                pkgs.util-linux
               ];
             }
             ''
